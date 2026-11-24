@@ -442,15 +442,15 @@ encountering the same error over and over again."
    for every link, picture and audio file on a multi-page folder, and check each link from both address
    forms with curl. Hit on the Convene "New for the week of" pages, 2026-11-24.
 
-14. **The captured menu bar, a docked panel or floated cards vanish once the page scrolls.** Fixed
+65. **The captured menu bar, a docked panel or floated cards vanish once the page scrolls.** Fixed
    parts inside a scroll box that also carries a `transform` take that box as their containing block
    and scroll away with its content. Use two boxes: an outer `.wt-app` with the transform,
    `overflow: hidden` and the container query, and an inner `.wt-scroll` that scrolls. Hit on the
    Treaty Oak Notes side-panel walkthrough (Matt Young), 2026-11-17.
-15. **A captured page at two widths in one stage.** Turn the captured `@media (min|max-width)` rules
+66. **A captured page at two widths in one stage.** Turn the captured `@media (min|max-width)` rules
    into `@container wtapp (...)` rules and give each `.wt-app` box `container-type: inline-size;
    container-name: wtapp`, so a 1440 box and an 1180 box each get their own layout. Same walkthrough.
-16. **Playwright says "Executable doesn't exist" for a newer Chromium build.** Do not download one;
+67. **Playwright says "Executable doesn't exist" for a newer Chromium build.** Do not download one;
    pass `executablePath` to the installed `~/Library/Caches/ms-playwright/chromium_headless_shell-*/`
    binary. Same walkthrough.
 
