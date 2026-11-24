@@ -52,7 +52,9 @@ looks like the customer's own product and speaks in their own words.
 
 ### About the voice
 
-Each walkthrough picks its voice with `VOICE` in the page: `'builtin'`, `'elevenlabs'`
+Every walkthrough uses the ElevenLabs "Eric" voice by default (Matt Young,
+2026-11-24). Each walkthrough picks its voice with `VOICE` in the page:
+`'elevenlabs'` (the default, Eric), `'builtin'` (only when the person asks for it)
 or `'none'`. Every step has its own narration, never one long track, and the next
 step starts only after that narration ends and a 1.5-second pause has passed.
 
@@ -61,8 +63,9 @@ A recorded ElevenLabs voice has one clip per step, made by
 least the next two ready, and never downloads the whole tour at the start. See
 SKILL.md for the details.
 
-The default, `'builtin'`, is spoken by the browser's own speech engine, so nothing
-is embedded and nothing is fetched. What that means in practice:
+The `'builtin'` voice is spoken by the browser's own speech engine, so nothing
+is embedded and nothing is fetched, but each viewer hears a different voice. What
+that means in practice:
 
 | Where it opens | Voice |
 | --- | --- |

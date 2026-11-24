@@ -486,13 +486,21 @@ all of it without you writing a line:
 
 ### The voice
 
+**Every walkthrough uses the ElevenLabs "Eric" voice by default (Matt Young,
+2026-11-24).** Eric is voice ID `cjVigY5qzO86Huf0OWal`, the voice of the Convene
+weekly pages on try.undtec.com. Use another voice only when the person asks for it.
+The ElevenLabs key is in `~/.config/undtec/elevenlabs_api_key`.
+
 Set `VOICE` in the CONFIG section to one of three values:
 
 | `VOICE` | What the viewer hears |
 | --- | --- |
-| `'builtin'` (default) | A voice already installed on the viewer's machine. Nothing is downloaded, and it works with the network off. |
-| `'elevenlabs'` | A recorded ElevenLabs clip for every step, listed in `VOICE_CLIPS`. |
+| `'elevenlabs'` (default) | A recorded ElevenLabs Eric clip for every step, listed in `VOICE_CLIPS`. |
+| `'builtin'` | A voice already installed on the viewer's machine, so each viewer hears a different voice. Use it only when the person asks for it. |
 | `'none'` | No voice. The tour paces itself and the voice controls are hidden. |
+
+A page with `'elevenlabs'` and no clips is silent. `check_template.sh` fails a
+built page that has no clips, and fails one that uses `'builtin'`.
 
 **Every step has its own narration.** There is no single long voice track. A step
 starts its own sentence or clip, runs its screen, and waits for that narration to
@@ -516,7 +524,7 @@ its silent reading time.
 To make the clips, run:
 
 ```
-ELEVENLABS_API_KEY=... python scripts/make_voice_clips.py path/to/walkthrough.html --update-html
+ELEVENLABS_API_KEY="$(cat ~/.config/undtec/elevenlabs_api_key)" python3 scripts/make_voice_clips.py path/to/walkthrough.html --update-html --embed
 ```
 
 It reads each step's `text` from `TOUR`, asks ElevenLabs for that sentence alone,
@@ -605,6 +613,15 @@ Leave everything marked ENGINE alone. It is proven and it is not worth re-derivi
 
 Put the finished file wherever the user is working, not in a temporary directory.
 Name it after the feature, for example `expiring-quotes-walkthrough.html`.
+
+When the tour text is final, make the Eric voice clips. This step is required,
+because without clips the page is silent:
+
+```
+ELEVENLABS_API_KEY="$(cat ~/.config/undtec/elevenlabs_api_key)" python3 scripts/make_voice_clips.py path/to/walkthrough.html --update-html --embed
+```
+
+Run it again after every change to a step's `text`. Only the changed steps are made again.
 
 ### Step 4 — Check it actually runs
 

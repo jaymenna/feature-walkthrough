@@ -33,7 +33,7 @@ absent 'data-v="changes"'
 absent 'const WEBHOOK_URL'
 # a built page (not the template) must carry the entire prompt and test plan, not one sentence
 case "$FILE" in
-  */template/*) ;;
+  */template/*|template/*) ;;
   *)
     plen=$(python3 - "$FILE" <<'PYEOF'
 import re,sys
@@ -157,5 +157,17 @@ print(' '.join(sorted(c for c in cls if '.' + c not in css)[:5]))
 PY
 )
 if [ -z "$modcss" ]; then echo "ok      every CSS-module class on the screens has its CSS"; else echo "BROKEN  CSS-module classes on the screens have no CSS ($modcss); collect the CSS on every captured page, not only the last one"; fail=1; fi
+# the voice is ElevenLabs Eric by default (Matt Young, 2026-11-24): a built page must not use
+# the browser voice, and an 'elevenlabs' page must list its clips, or it plays silent
+if grep -qE "^const VOICE = 'elevenlabs';" "$FILE"; then echo "ok      VOICE is elevenlabs (Eric)"
+elif grep -qE "^const VOICE = 'none';" "$FILE"; then echo "ok      VOICE is none (no narration, by request)"
+else echo "BROKEN  VOICE is not 'elevenlabs'; every walkthrough uses the Eric voice unless the person asks otherwise"; fail=1; fi
+case "$FILE" in
+  */template/*|template/*) ;;
+  *)
+    if grep -qE "^const VOICE = 'elevenlabs';" "$FILE" && grep -qE "^const VOICE_CLIPS = \[\];" "$FILE"; then
+      echo "BROKEN  VOICE_CLIPS is empty, so the page is silent; run scripts/make_voice_clips.py <page> --update-html --embed"; fail=1
+    elif grep -qE "^const VOICE = 'elevenlabs';" "$FILE"; then echo "ok      voice clips listed"; fi ;;
+esac
 if [ "$fail" = 0 ]; then echo "PASS $FILE"; else echo "FAIL $FILE"; fi
 exit $fail

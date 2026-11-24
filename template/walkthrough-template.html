@@ -489,13 +489,16 @@ const CLIENT_EMAIL_SUMMARY = '';   // 2 to 3 plain sentences for the approval em
 const CLIENT_CONTACT     = 'the client';   // who the approval email is for, e.g. 'Derrick Felix'. Shown in the checkbox question: Draft an email to <CLIENT_CONTACT> for approval?
 const ASSIGNEES         = {};   // { 'Jay Menna': 'UACR0M4RH', ... } names and Slack ids of the channel's members. No emails.
 
-/* The narration voice. Pick one:
-     'builtin'     the browser's own voice, already on the viewer's machine.
-                   Nothing is downloaded, and it works with the network off.
-     'elevenlabs'  a recorded ElevenLabs clip for every step, listed in
-                   VOICE_CLIPS. scripts/make_voice_clips.py makes the clips.
+/* The narration voice. The default is 'elevenlabs' with the Eric voice
+   (Matt Young, 2026-11-24): every walkthrough uses Eric unless the person
+   asks for another voice. Pick one:
+     'elevenlabs'  (default) a recorded ElevenLabs Eric clip for every step,
+                   listed in VOICE_CLIPS. Run scripts/make_voice_clips.py
+                   --update-html --embed to make them; with no clips the page
+                   is silent, and check_template.sh fails it.
+     'builtin'     the browser's own voice. Only when the person asks for it.
      'none'        no voice. The tour paces itself and the voice controls hide. */
-const VOICE = 'builtin';
+const VOICE = 'elevenlabs';
 
 /* For 'elevenlabs' only: one clip per TOUR step, in the same order. An entry
    is a path beside this file ('voice/step-01.mp3'), a full URL, or a
