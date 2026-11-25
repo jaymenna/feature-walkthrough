@@ -101,8 +101,11 @@ It auto-advances after about seven seconds, or when they press the button.
 Write like a person explaining their work to a colleague, not like a product
 brochure and not like documentation.
 
+Read `reference/natural-voice.md` and follow it. It holds the full rules, the
+banned words and the approved before-and-after lines.
+
 - Say "you" to the reviewer.
-- Short sentences.
+- Short sentences, with contractions: there's, don't, can't.
 - No exclamation marks, no "simply", no "just", no "seamlessly", no "powerful".
 - Use the customer's own words for their own things, always.
 - It is fine to state the reason behind a rule: "A quote past its effective date is

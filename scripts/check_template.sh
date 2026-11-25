@@ -169,5 +169,28 @@ case "$FILE" in
       echo "BROKEN  VOICE_CLIPS is empty, so the page is silent; run scripts/make_voice_clips.py <page> --update-html --embed"; fail=1
     elif grep -qE "^const VOICE = 'elevenlabs';" "$FILE"; then echo "ok      voice clips listed"; fi ;;
 esac
+# the narration must sound natural, never like AI text (Jay, 2026-11-25; reference/natural-voice.md)
+voicebad=$(python3 - "$FILE" <<'PY'
+import re, sys
+s = open(sys.argv[1], encoding='utf-8').read()
+a = s.find('const TOUR = [')
+b = s.find('\n];', a)
+if a < 0 or b < 0:
+    print(''); sys.exit()
+lines = [t.replace("\\'", "'") for t in re.findall(r"text:\s*'((?:\\'|[^'])*)'", s[a:b])]
+words = r"delve|tapestry|landscape|underscores?|harness|illuminate|facilitate|bolster|realm|beacon|cacophony|multifaceted|nuanced|pivotal|robust|seamless(?:ly)?|foster|leverage|paradigm|synergy|testament|vibrant|crucial|showcase|streamline|empower|elevate|unlock|game-changer|cutting-edge|effortless(?:ly)?|simply|just|powerful|moreover|furthermore|additionally|essentially|basically|nestled|boasts|world-class"
+phrases = r"not only|let's dive|dive in|in summary|in conclusion|it's important to note|it's worth noting|in order to|plays a (?:key|vital|crucial) role|ensuring|highlighting|underscoring|showcasing"
+stiff = r"do not|does not|did not|is not|are not|was not|were not|will not|would not|could not|should not|cannot|can not|has not"
+out = []
+for n, t in enumerate(lines, 1):
+    for kind, pat in (('word', words), ('phrase', phrases), ('stiff negative', stiff)):
+        m = re.search(r"\b(?:%s)\b" % pat, t, re.I)
+        if m: out.append("step %d %s '%s'" % (n, kind, m.group(0)))
+    if '—' in t or ' -- ' in t: out.append("step %d em dash" % n)
+    if '!' in t: out.append("step %d exclamation mark" % n)
+print('; '.join(out[:6]))
+PY
+)
+if [ -z "$voicebad" ]; then echo "ok      narration sounds natural (reference/natural-voice.md)"; else echo "BROKEN  narration sounds like AI text: $voicebad; rewrite the lines with reference/natural-voice.md"; fail=1; fi
 if [ "$fail" = 0 ]; then echo "PASS $FILE"; else echo "FAIL $FILE"; fi
 exit $fail

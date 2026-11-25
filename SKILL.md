@@ -453,6 +453,34 @@ encountering the same error over and over again."
 67. **Playwright says "Executable doesn't exist" for a newer Chromium build.** Do not download one;
    pass `executablePath` to the installed `~/Library/Caches/ms-playwright/chromium_headless_shell-*/`
    binary. Same walkthrough.
+68. **make_voice_clips.py says "Set ELEVENLABS_API_KEY".** `~/.config/undtec/elevenlabs_api_key` does not
+   exist on Jay's Mac. The key is the `| API Key | sk_...` row under `## ElevenLabs` in
+   `/Users/jaymenna/DO AI WORK HERE /_Docs/API_KEYS.md`. Read it into the variable inside the same shell
+   line with a short Python regex (as `convene-app/.claude/weekly-update-builder/build.py` does). Never
+   print it and never grep that file to the screen (auto mode refuses it). Hit on the Video library AI
+   Search walkthrough, 2026-11-24.
+69. **check_template.sh says "the page still holds a localhost address" though no captured link has one.**
+   The check greps the whole page, so the plain word "localhost" in NEXT_PROMPT ("never use the real bank
+   on sandbox or localhost") fails it. Write "a developer Mac" in the prompt instead. Hit on the Plaid bank
+   connection walkthrough, 2026-11-24.
+70. **The JavaScript-off picture shows a captured menu dropdown on the first screen.** A Menu portal
+   spliced into the stage outside its screen (`screen + menu`) is not hidden by `.wt-screen` and draws
+   over every screen until setup code moves it. Put the portal inside its own screen's `<div class="wt-screen">`
+   in the build step. Same walkthrough, 2026-11-24.
+71. **The capture script cannot be written or cannot find Playwright (NEIU).** (a) The Write hook
+   refuses the scratchpad under `/private/tmp/...`; write the same folder as `/tmp/claude-501/...`.
+   (b) In neiu2, Playwright is in `neiu2-repo/app/node_modules`, not in `app/client`; require it by
+   full path and pass `executablePath` (landmine 67). (c) A NEIU flood quote capture needs no server:
+   answer `/api/me` with a staff user and `/api/quotes/flood/meta` with `OPT` and `floodLimits()` from
+   `server/lib/rating/flood/fields.ts` (copy the file, stub its `isEmail` import, run it with
+   `node --experimental-strip-types`). Remove the `address-maps` pane ("Finding the address on the
+   map...") and the "UT development" badge in the build step. Hit on the NEIU flood underwriting
+   requirements walkthrough, 2026-11-24 (kit: `/Users/jaymenna/DO AI WORK HERE /NEIU/flood-uw-walkthrough/kit/`).
+72. **The narration sounds stiff, like AI text.** Lines such as "Other staff who can open Super Admin do
+   not" and "Sam has not been granted Bank access" passed every check but sounded written, not spoken.
+   Follow `reference/natural-voice.md` (contractions, plain words, no banned words or AI patterns);
+   `check_template.sh` now fails banned words, AI phrases, em dashes, "!" and stiff negatives in the
+   tour text. Hit on the Plaid bank connection walkthrough, rewritten and approved by Jay, 2026-11-25.
 
 Worked examples: docs/decline-at-intake-walkthrough.html and
 .claude/arch-mtc-rating-basis-walkthrough/capture.cjs in the convene-app repo.
@@ -613,6 +641,12 @@ Leave everything marked ENGINE alone. It is proven and it is not worth re-derivi
 
 Put the finished file wherever the user is working, not in a temporary directory.
 Name it after the feature, for example `expiring-quotes-walkthrough.html`.
+
+**The narration never sounds like AI text (Jay, 2026-11-25).** Before you make the
+clips, check every step's `text` against `reference/natural-voice.md`: contractions,
+plain words, no banned words, no AI patterns. Read each line out loud once and
+rewrite any line that nobody would say to a colleague. `scripts/check_template.sh`
+fails a page whose narration breaks these rules.
 
 When the tour text is final, make the Eric voice clips. This step is required,
 because without clips the page is silent:
