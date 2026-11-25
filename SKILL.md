@@ -676,6 +676,27 @@ folder first, then `scp` the finished page (and its `voice/` folder) over it. Ne
 `<title>`, check the live URL returns 200 with curl, and give the full https URL in the reply,
 not a local path. Read `reference/sharing-the-result.md` for the relay settings.
 
+**Every walkthrough also saves its screens as pictures for the weekly client update (Jay,
+2026-11-25, HARD RULE).** The weekly client update (Nodes runner, `runner/weekly/WEEKLY_PROMPT.md`
+in undtec/nodes) reads these pictures to show each change. Without them it must build the
+screens from nothing, and it failed on 8 of 15 Convene changes on 2026-11-25.
+1. After the page is final, take one picture (PNG, 1600 px wide) of each screen that shows
+   the NEW behavior, 2 to 5 pictures, with the changed spot in view. Render them from a harness
+   page that holds only the captured stage and the screen code (HARD RULE item 10): no engine,
+   no tour, no voice, so nothing can play. Never press "Show me".
+2. Look at every picture. Invented names only: no real person, customer, company, policy
+   number, phone, street address, and only `example.com` email addresses. No error line
+   ("Could not load ..."). The menu bar shows the client's company name as on its own site.
+3. Write `screens/screens.json` beside the pictures:
+   `{"node": "<node channel name>", "screens": [{"file": "01.png", "caption": "<what it shows, one short sentence>", "shows": "new"}]}`.
+   A picture of the behavior before the change has `"shows": "old"` (the weekly update skips it).
+4. Publish them to the try-mockups repo on main, at
+   `<client>/<node channel name>/screens/` (the same folder as the walkthrough, channel name
+   without `#`), with the Gitea contents API and the token in `~/.config/nodes/gitea_token`.
+   The weekly update lists the folders through that repo. Add or update only (TRY-001).
+5. Check that `https://try.undtec.com/mockups/<client>/<node channel name>/screens/screens.json`
+   answers 200, and each picture in it answers 200.
+
 **NEXT_PROMPT is the entire build prompt followed by the entire test plan (Jay, 2026-11-09),
 never one sentence.** Read `reference/next-prompt.md` before you set it. The Slack post has two
 parts: the top is for the people in the channel (decision, assignee, comments, link), and the code
