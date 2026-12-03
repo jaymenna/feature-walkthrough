@@ -519,7 +519,8 @@ nothing, and needs no account and no key. Never use ElevenLabs or another paid v
 Set `KOKORO_HOME` to use another folder.
 
 Ukrainian narration uses the free voice Oleksa (Piper `uk_UA-oleksa-high`; Jay Menna,
-2026-12-03), also on your own machine with no account and no key. Pass `--voice oleksa`;
+2026-12-03), also on your own machine with no account and no key. Use Oleksa only in
+internal videos, never in a video for a customer. Pass `--voice oleksa`;
 the first run installs it in `~/piper` (about 115 MB of voice files; `PIPER_HOME` changes
 the folder). On a page with an English and a Ukrainian button, where each step has `en:`
 and `uk:`, add `--field uk`: the clips go in `voice-uk/`, and you list them in the page
