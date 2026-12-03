@@ -38,7 +38,7 @@ itself:
 - the screen actually moves — lists filter, panels open, settings cycle through real
   values and the numbers change while you watch
 - **it reads itself aloud**, one step at a time, using a voice already installed on
-  the viewer's machine or a recorded ElevenLabs clip for each step, with a 1.5-second
+  the viewer's machine or a recorded clip for each step, with a 1.5-second
   pause between steps
 - the viewer can pause, step, jump to any point, replay, change the speed
   (1×, 1.5×, 2×, 0.75×), turn the voice on or off, mute it, or set the volume
@@ -52,13 +52,14 @@ looks like the customer's own product and speaks in their own words.
 
 ### About the voice
 
-Every walkthrough uses the ElevenLabs "Eric" voice by default (Matt Young,
-2026-11-24). Each walkthrough picks its voice with `VOICE` in the page:
-`'elevenlabs'` (the default, Eric), `'builtin'` (only when the person asks for it)
+Every walkthrough uses the free "Eric" voice by default: Kokoro `am_eric`,
+made on your own machine with no account and no key (Apache 2.0). The first run
+installs it in `~/kokoro` (about 350 MB, one time). Each walkthrough picks its voice with `VOICE` in the page:
+`'recorded'` (the default, Eric), `'builtin'` (only when the person asks for it)
 or `'none'`. Every step has its own narration, never one long track, and the next
 step starts only after that narration ends and a 1.5-second pause has passed.
 
-A recorded ElevenLabs voice has one clip per step, made by
+A recorded voice has one clip per step, made by
 `scripts/make_voice_clips.py`. The player loads those clips one at a time, keeping at
 least the next two ready, and never downloads the whole tour at the start. See
 SKILL.md for the details.
