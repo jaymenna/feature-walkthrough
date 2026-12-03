@@ -516,7 +516,14 @@ Eric is Kokoro voice `am_eric` at speed 1.18. It runs on your own machine, costs
 nothing, and needs no account and no key. Never use ElevenLabs or another paid voice.
 `make_voice_clips.py` installs the voice by itself the first time, in `~/kokoro`
 (about 350 MB, one time). To install it ahead of time, run `bash scripts/setup_voice.sh`.
-Set `KOKORO_HOME` to use another folder. Kokoro has no Ukrainian voice.
+Set `KOKORO_HOME` to use another folder.
+
+Ukrainian narration uses the free voice Oleksa (Piper `uk_UA-oleksa-high`; Jay Menna,
+2026-12-03), also on your own machine with no account and no key. Pass `--voice oleksa`;
+the first run installs it in `~/piper` (about 115 MB of voice files; `PIPER_HOME` changes
+the folder). On a page with an English and a Ukrainian button, where each step has `en:`
+and `uk:`, add `--field uk`: the clips go in `voice-uk/`, and you list them in the page
+yourself. `--update-html` is for pages with one language.
 
 Set `VOICE` in the CONFIG section to one of three values:
 

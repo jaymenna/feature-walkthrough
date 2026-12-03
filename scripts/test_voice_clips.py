@@ -91,6 +91,28 @@ class UpdateHtmlTest(unittest.TestCase):
             MODULE.update_html('const TOUR = [];', ['a.mp3'])
 
 
+class UkrainianTest(unittest.TestCase):
+    PAGE = "const TOUR = [\n  { en:'One.', uk:'Один.' },\n  { en:'Two.', uk:'Два.' },\n];"
+
+    def test_reads_the_ukrainian_text(self):
+        self.assertEqual(MODULE.tour_texts(self.PAGE, 'uk'), ['Один.', 'Два.'])
+        self.assertEqual(MODULE.tour_texts(self.PAGE, 'en'), ['One.', 'Two.'])
+
+    def test_oleksa_runs_on_piper(self):
+        self.assertEqual(MODULE.UKRAINIAN_VOICE, 'oleksa')
+        self.assertNotEqual(MODULE.text_hash('a', 'oleksa', 1.0), MODULE.text_hash('a', 'am_eric', 1.0))
+        for name in (MODULE.Piper.worker, MODULE.Piper.setup):
+            self.assertTrue((ROOT / 'scripts' / name).is_file(), name)
+
+    def test_wrong_use_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            page = Path(d) / 'p.html'
+            page.write_text(self.PAGE, encoding='utf-8')
+            for extra in (['--field', 'uk'], ['--field', 'uk', '--voice', 'oleksa', '--update-html']):
+                with self.assertRaises(SystemExit):
+                    MODULE.main([str(page)] + extra)
+
+
 class FreeVoiceTest(unittest.TestCase):
     def test_default_is_the_local_eric_voice(self):
         self.assertEqual((MODULE.DEFAULT_VOICE, MODULE.DEFAULT_SPEED), ('am_eric', 1.18))
