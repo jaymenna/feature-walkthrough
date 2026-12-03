@@ -57,7 +57,7 @@ made on your own machine with no account and no key (Apache 2.0). The first run
 installs it in `~/kokoro` (about 350 MB, one time). Each walkthrough picks its voice with `VOICE` in the page:
 `'recorded'` (the default, Eric), `'builtin'` (only when the person asks for it)
 or `'none'`. Ukrainian narration uses the free voice Oleksa (Piper), with
-`--voice oleksa`. Every step has its own narration, never one long track, and the next
+`--voice oleksa`, in internal videos only. Every step has its own narration, never one long track, and the next
 step starts only after that narration ends and a 1.5-second pause has passed.
 
 A recorded voice has one clip per step, made by
