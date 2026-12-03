@@ -1,22 +1,21 @@
-"""Make one ElevenLabs voice clip per tour step for a walkthrough page.
+"""Make one voice clip per tour step for a walkthrough page, free and on this machine.
 
 Usage:
-    python scripts/make_voice_clips.py path/to/walkthrough.html [options]
+    python3 scripts/make_voice_clips.py path/to/walkthrough.html [options]
 
-The ElevenLabs key is read from the ELEVENLABS_API_KEY environment variable
-and is never written anywhere. The script reads each step's `text` from the
-page's TOUR, asks ElevenLabs for that sentence alone, and writes
-voice/step-01.mp3, voice/step-02.mp3, ... beside the page. A step whose text
-has not changed since the last run is not asked for again, so a fix to one
-sentence costs one clip, not the whole tour.
+The voice is Eric (Kokoro "am_eric" at speed 1.18). It needs no account and no
+key, and no text leaves the machine. The first run installs the voice with
+setup_voice.sh (about 350 MB, one time). The script reads each step's `text`
+from the page's TOUR and writes voice/step-01.mp3, voice/step-02.mp3, ...
+beside the page. A step whose text has not changed since the last run is kept.
 
-With --update-html it also sets VOICE = 'elevenlabs' and VOICE_CLIPS in the
+With --update-html it also sets VOICE = 'recorded' and VOICE_CLIPS in the
 page. With --embed, VOICE_CLIPS holds the clips as data: URIs instead of
 paths, so the page stays one file that plays with the network off.
 
 Options:
-    --voice-id ID        ElevenLabs voice (default: Eric, cjVigY5qzO86Huf0OWal)
-    --model ID           ElevenLabs model (default: eleven_multilingual_v2)
+    --voice NAME         Kokoro voice (default: am_eric)
+    --speed N            speaking speed (default: 1.18)
     --out DIR            where the clips go (default: voice/ beside the page)
     --say TERM=SPOKEN    say TERM as SPOKEN in the audio only; repeatable
     --modkey WORD        what ${MODKEY} is read as (default: alt)
@@ -29,14 +28,14 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
-import urllib.error
-import urllib.request
+import tempfile
 from pathlib import Path
 
-DEFAULT_VOICE = 'cjVigY5qzO86Huf0OWal'
-DEFAULT_MODEL = 'eleven_multilingual_v2'
-API = 'https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_64'
+DEFAULT_VOICE = 'am_eric'
+DEFAULT_SPEED = 1.18
+HERE = Path(__file__).resolve().parent
 MANIFEST = 'clips.json'
 
 TEXT_FIELD = re.compile(r"""\btext\s*:\s*(['"`])((?:\\.|(?!\1).)*)\1""", re.S)
@@ -60,7 +59,7 @@ def tour_texts(html):
 
 
 def spoken_text(text, say, modkey):
-    """The sentence as it is sent to ElevenLabs. The caption keeps the real words."""
+    """The sentence as it is spoken. The caption keeps the real words."""
     text = text.replace('${MODKEY}', modkey)
     for term, spoken in say:
         text = re.sub(r'\b%s\b' % re.escape(term), spoken, text)
@@ -71,30 +70,53 @@ def clip_name(index):
     return 'step-%02d.mp3' % (index + 1)
 
 
-def text_hash(spoken, voice, model):
-    return hashlib.sha256(json.dumps([spoken, voice, model]).encode('utf-8')).hexdigest()
+def text_hash(spoken, voice, speed):
+    return hashlib.sha256(json.dumps(['kokoro', spoken, voice, speed]).encode('utf-8')).hexdigest()
 
 
-def elevenlabs_fetch(spoken, previous, following, voice, model, key):
-    """Ask ElevenLabs for one sentence. previous_text and next_text let it
-    keep the same tone from one clip to the next without reading them."""
-    body = {'text': spoken, 'model_id': model}
-    if previous:
-        body['previous_text'] = previous
-    if following:
-        body['next_text'] = following
-    req = urllib.request.Request(
-        API.format(voice=voice), data=json.dumps(body).encode('utf-8'), method='POST',
-        headers={'xi-api-key': key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as res:
-            return res.read()
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode('utf-8', 'replace')[:300]
-        raise RuntimeError('ElevenLabs refused the clip (HTTP %d): %s' % (e.code, detail))
+class Kokoro:
+    """The local voice. Installs itself the first time, then stays loaded for the run."""
+
+    def __init__(self, voice, speed):
+        self.voice, self.speed, self.proc = voice, speed, None
+
+    def start(self):
+        home = Path(os.environ.get('KOKORO_HOME') or Path.home() / 'kokoro')
+        python = home / 'venv' / 'bin' / 'python'
+        model = home / 'model'
+        ready = python.is_file() and all(
+            (model / f).is_file() for f in ('kokoro-v1.0.onnx', 'voices-v1.0.bin'))
+        if not ready:
+            print('Installing the Eric voice in %s (about 350 MB, one time).' % home, flush=True)
+            if subprocess.run(['bash', str(HERE / 'setup_voice.sh')]).returncode != 0:
+                raise SystemExit('The voice did not install. Read the lines above, then run this again.')
+        self.proc = subprocess.Popen([str(python), str(HERE / 'kokoro_worker.py'), str(model)],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     text=True, encoding='utf-8')
+
+    def fetch(self, spoken):
+        if self.proc is None:
+            self.start()
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / 'clip.mp3'
+            self.proc.stdin.write(json.dumps({'text': spoken, 'voice': self.voice,
+                                              'speed': self.speed, 'out': str(out)}) + '\n')
+            self.proc.stdin.flush()
+            for line in self.proc.stdout:
+                if line.startswith('@@'):
+                    answer = json.loads(line[2:])
+                    if not answer['ok']:
+                        raise RuntimeError('Kokoro could not make the clip. ' + answer['error'])
+                    return out.read_bytes()
+        raise RuntimeError('Kokoro stopped. Run scripts/setup_voice.sh, then run this again.')
+
+    def close(self):
+        if self.proc is not None:
+            self.proc.stdin.close()
+            self.proc.wait()
 
 
-def make_clips(texts, out_dir, voice, model, say, modkey, fetch):
+def make_clips(texts, out_dir, voice, speed, say, modkey, fetch):
     """Write one clip per step into out_dir. Returns the clip paths in order."""
     out_dir.mkdir(exist_ok=True)
     manifest_path = out_dir / MANIFEST
@@ -107,14 +129,13 @@ def make_clips(texts, out_dir, voice, model, say, modkey, fetch):
     for i, line in enumerate(spoken):
         name = clip_name(i)
         path = out_dir / name
-        digest = text_hash(line, voice, model)
+        digest = text_hash(line, voice, speed)
         if manifest.get(name) == digest and path.is_file() and path.stat().st_size > 0:
             print('kept   %s  (text unchanged)' % name)
         else:
-            audio = fetch(line, spoken[i - 1] if i > 0 else '',
-                          spoken[i + 1] if i + 1 < len(spoken) else '')
+            audio = fetch(line)
             if not audio:
-                raise RuntimeError('ElevenLabs sent an empty clip for step %d.' % (i + 1))
+                raise RuntimeError('Kokoro made an empty clip for step %d.' % (i + 1))
             tmp = path.with_name(name + '.part')
             tmp.write_bytes(audio)
             os.replace(tmp, path)
@@ -135,14 +156,14 @@ def clip_entries(paths, page_dir, embed):
 
 
 def update_html(html, entries):
-    """Set VOICE to 'elevenlabs' and VOICE_CLIPS to the clip list."""
+    """Set VOICE to 'recorded' and VOICE_CLIPS to the clip list."""
     voice_line = re.compile(r"^const VOICE = .*$", re.M)
     clips_line = re.compile(r"^const VOICE_CLIPS = \[.*?\];", re.M | re.S)
     if not voice_line.search(html) or not clips_line.search(html):
         raise ValueError('The page has no VOICE / VOICE_CLIPS lines. Build it from the '
                          'current template/walkthrough-template.html first.')
     listed = ',\n'.join('  ' + json.dumps(e) for e in entries)
-    html = voice_line.sub(lambda m: "const VOICE = 'elevenlabs';", html, count=1)
+    html = voice_line.sub(lambda m: "const VOICE = 'recorded';", html, count=1)
     return clips_line.sub(lambda m: 'const VOICE_CLIPS = [\n%s\n];' % listed, html, count=1)
 
 
@@ -157,10 +178,10 @@ def parse_say(values):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Make one ElevenLabs clip per walkthrough step.')
+    ap = argparse.ArgumentParser(description='Make one free local voice clip per walkthrough step.')
     ap.add_argument('page')
-    ap.add_argument('--voice-id', default=DEFAULT_VOICE)
-    ap.add_argument('--model', default=DEFAULT_MODEL)
+    ap.add_argument('--voice', default=DEFAULT_VOICE)
+    ap.add_argument('--speed', type=float, default=DEFAULT_SPEED)
     ap.add_argument('--out')
     ap.add_argument('--say', action='append', default=[])
     ap.add_argument('--modkey', default='alt')
@@ -171,23 +192,21 @@ def main(argv=None):
     page = Path(args.page).resolve()
     html = page.read_text(encoding='utf-8')
     texts = tour_texts(html)
-    key = os.environ.get('ELEVENLABS_API_KEY', '').strip()
-    if not key:
-        raise SystemExit('Set ELEVENLABS_API_KEY to your ElevenLabs key, then run this again.')
     out_dir = Path(args.out).resolve() if args.out else page.parent / 'voice'
 
-    def fetch(spoken, previous, following):
-        return elevenlabs_fetch(spoken, previous, following, args.voice_id, args.model, key)
-
-    paths = make_clips(texts, out_dir, args.voice_id, args.model,
-                       parse_say(args.say), args.modkey, fetch)
+    kokoro = Kokoro(args.voice, args.speed)
+    try:
+        paths = make_clips(texts, out_dir, args.voice, args.speed,
+                           parse_say(args.say), args.modkey, kokoro.fetch)
+    finally:
+        kokoro.close()
     if args.update_html:
         entries = clip_entries(paths, page.parent, args.embed)
         page.write_text(update_html(html, entries), encoding='utf-8')
-        print('Updated %s: VOICE is elevenlabs, %d clips listed.' % (page.name, len(entries)))
+        print('Updated %s: VOICE is recorded, %d clips listed.' % (page.name, len(entries)))
     else:
         print('\nPut these two lines in the page, or run again with --update-html:')
-        print("const VOICE = 'elevenlabs';")
+        print("const VOICE = 'recorded';")
         print('const VOICE_CLIPS = %s;' % json.dumps(clip_entries(paths, page.parent, False)))
     return 0
 

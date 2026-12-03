@@ -489,18 +489,18 @@ const CLIENT_EMAIL_SUMMARY = '';   // 2 to 3 plain sentences for the approval em
 const CLIENT_CONTACT     = 'the client';   // who the approval email is for, e.g. 'Derrick Felix'. Shown in the checkbox question: Draft an email to <CLIENT_CONTACT> for approval?
 const ASSIGNEES         = {};   // { 'Jay Menna': 'UACR0M4RH', ... } names and Slack ids of the channel's members. No emails.
 
-/* The narration voice. The default is 'elevenlabs' with the Eric voice
-   (Matt Young, 2026-11-24): every walkthrough uses Eric unless the person
-   asks for another voice. Pick one:
-     'elevenlabs'  (default) a recorded ElevenLabs Eric clip for every step,
-                   listed in VOICE_CLIPS. Run scripts/make_voice_clips.py
+/* The narration voice. The default is 'recorded' with the free Eric voice
+   (Kokoro am_eric, made on your own machine; Jay Menna, 2026-12-02): every
+   walkthrough uses Eric unless the person asks for another voice. Pick one:
+     'recorded'    (default) a recorded Eric clip for every step, listed in
+                   VOICE_CLIPS. Run scripts/make_voice_clips.py
                    --update-html --embed to make them; with no clips the page
                    is silent, and check_template.sh fails it.
      'builtin'     the browser's own voice. Only when the person asks for it.
      'none'        no voice. The tour paces itself and the voice controls hide. */
-const VOICE = 'elevenlabs';
+const VOICE = 'recorded';
 
-/* For 'elevenlabs' only: one clip per TOUR step, in the same order. An entry
+/* For 'recorded' only: one clip per TOUR step, in the same order. An entry
    is a path beside this file ('voice/step-01.mp3'), a full URL, or a
    data:audio/mpeg;base64,... URI when the file must play with no network.
    The player loads the clips one at a time, a few steps ahead of the viewer,
@@ -671,7 +671,7 @@ function placeNarration(target){
 /* A pause-aware wait that abandons itself if a newer jump supersedes it. */
 /* ─── Voice, speed, mute and volume ────────────────────────────────────────
    Every step has its own narration: a sentence read by the browser's own
-   speech engine ('builtin'), or that step's own recorded clip ('elevenlabs').
+   speech engine ('builtin'), or that step's own recorded clip ('recorded').
    A step starts its narration, runs its screen, and waits for that
    narration to end. Then there is a fixed quiet gap, and only then does the
    next step begin. Nothing follows one long track, so the voice and the
@@ -688,7 +688,7 @@ const CLIP_WAIT_MS    = 10000;  // how long a step waits for a clip that is stil
 const pace = () => speed() * VOICE_PACE;
 const CAN_SPEAK = typeof window !== 'undefined' && 'speechSynthesis' in window
                   && typeof SpeechSynthesisUtterance === 'function';
-const USES_CLIPS = VOICE === 'elevenlabs';
+const USES_CLIPS = VOICE === 'recorded' || VOICE === 'elevenlabs';   // 'elevenlabs' is the old name
 const HAS_VOICE  = VOICE === 'builtin' ? CAN_SPEAK
                  : USES_CLIPS ? VOICE_CLIPS.length > 0 && typeof Audio === 'function'
                  : false;

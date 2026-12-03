@@ -1,4 +1,4 @@
-"""Check the per-step ElevenLabs clip maker without calling ElevenLabs."""
+"""Check the per-step clip maker without loading the voice."""
 import importlib.util
 import tempfile
 from pathlib import Path
@@ -47,26 +47,24 @@ class MakeClipsTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def fetch(self, spoken, previous, following):
-        self.calls.append((spoken, previous, following))
+    def fetch(self, spoken):
+        self.calls.append(spoken)
         return ('audio:' + spoken).encode('utf-8')
 
     def make(self, texts):
-        return MODULE.make_clips(texts, self.out, 'v', 'm', [], 'alt', self.fetch)
+        return MODULE.make_clips(texts, self.out, 'v', 1.0, [], 'alt', self.fetch)
 
-    def test_one_clip_per_step_with_neighbours_for_tone(self):
+    def test_one_clip_per_step(self):
         paths = self.make(['One.', 'Two.', 'Three.'])
         self.assertEqual([p.name for p in paths], ['step-01.mp3', 'step-02.mp3', 'step-03.mp3'])
         self.assertEqual(paths[1].read_bytes(), b'audio:Two.')
-        self.assertEqual(self.calls[1], ('Two.', 'One.', 'Three.'))
-        self.assertEqual(self.calls[0][1], '')
-        self.assertEqual(self.calls[2][2], '')
+        self.assertEqual(self.calls, ['One.', 'Two.', 'Three.'])
 
     def test_unchanged_steps_are_not_asked_for_again(self):
         self.make(['One.', 'Two.'])
         self.calls.clear()
         self.make(['One.', 'Two, changed.'])
-        self.assertEqual([c[0] for c in self.calls], ['Two, changed.'])
+        self.assertEqual(self.calls, ['Two, changed.'])
 
     def test_no_partial_files_left(self):
         self.make(['One.'])
@@ -76,7 +74,7 @@ class MakeClipsTest(unittest.TestCase):
 class UpdateHtmlTest(unittest.TestCase):
     def test_sets_voice_and_clip_list(self):
         html = MODULE.update_html(TEMPLATE, ['voice/step-01.mp3', 'voice/step-02.mp3'])
-        self.assertIn("const VOICE = 'elevenlabs';", html)
+        self.assertIn("const VOICE = 'recorded';", html)
         self.assertIn('const VOICE_CLIPS = [\n  "voice/step-01.mp3",\n  "voice/step-02.mp3"\n];', html)
         self.assertEqual(MODULE.tour_texts(html), MODULE.tour_texts(TEMPLATE))
 
@@ -91,6 +89,18 @@ class UpdateHtmlTest(unittest.TestCase):
     def test_old_page_without_voice_lines_is_refused(self):
         with self.assertRaises(ValueError):
             MODULE.update_html('const TOUR = [];', ['a.mp3'])
+
+
+class FreeVoiceTest(unittest.TestCase):
+    def test_default_is_the_local_eric_voice(self):
+        self.assertEqual((MODULE.DEFAULT_VOICE, MODULE.DEFAULT_SPEED), ('am_eric', 1.18))
+
+    def test_no_paid_voice_service_in_any_script(self):
+        for path in (ROOT / 'scripts').iterdir():
+            if path.suffix in ('.py', '.sh') and not path.name.startswith('test_'):
+                text = path.read_text(encoding='utf-8')
+                self.assertNotIn('api.elevenlabs.io', text, path.name)
+                self.assertNotIn('ELEVENLABS_API_KEY', text, path.name)
 
 
 if __name__ == '__main__':

@@ -453,12 +453,9 @@ encountering the same error over and over again."
 67. **Playwright says "Executable doesn't exist" for a newer Chromium build.** Do not download one;
    pass `executablePath` to the installed `~/Library/Caches/ms-playwright/chromium_headless_shell-*/`
    binary. Same walkthrough.
-68. **make_voice_clips.py says "Set ELEVENLABS_API_KEY".** `~/.config/undtec/elevenlabs_api_key` does not
-   exist on Jay's Mac. The key is the `| API Key | sk_...` row under `## ElevenLabs` in
-   `/Users/jaymenna/DO AI WORK HERE /_Docs/API_KEYS.md`. Read it into the variable inside the same shell
-   line with a short Python regex (as `convene-app/.claude/weekly-update-builder/build.py` does). Never
-   print it and never grep that file to the screen (auto mode refuses it). Hit on the Video library AI
-   Search walkthrough, 2026-11-24.
+68. **make_voice_clips.py says "Set ELEVENLABS_API_KEY".** The script is an old copy that uses the paid
+   voice. Run `git pull` in the skill folder. The current script uses the free local Eric voice and needs
+   no key. Never add an ElevenLabs key. Changed 2026-12-02.
 69. **check_template.sh says "the page still holds a localhost address" though no captured link has one.**
    The check greps the whole page, so the plain word "localhost" in NEXT_PROMPT ("never use the real bank
    on sandbox or localhost") fails it. Write "a developer Mac" in the prompt instead. Hit on the Plaid bank
@@ -514,20 +511,22 @@ all of it without you writing a line:
 
 ### The voice
 
-**Every walkthrough uses the ElevenLabs "Eric" voice by default (Matt Young,
-2026-11-24).** Eric is voice ID `cjVigY5qzO86Huf0OWal`, the voice of the Convene
-weekly pages on try.undtec.com. Use another voice only when the person asks for it.
-The ElevenLabs key is in `~/.config/undtec/elevenlabs_api_key`.
+**Every walkthrough uses the free "Eric" voice by default (Jay Menna, 2026-12-02).**
+Eric is Kokoro voice `am_eric` at speed 1.18. It runs on your own machine, costs
+nothing, and needs no account and no key. Never use ElevenLabs or another paid voice.
+`make_voice_clips.py` installs the voice by itself the first time, in `~/kokoro`
+(about 350 MB, one time). To install it ahead of time, run `bash scripts/setup_voice.sh`.
+Set `KOKORO_HOME` to use another folder. Kokoro has no Ukrainian voice.
 
 Set `VOICE` in the CONFIG section to one of three values:
 
 | `VOICE` | What the viewer hears |
 | --- | --- |
-| `'elevenlabs'` (default) | A recorded ElevenLabs Eric clip for every step, listed in `VOICE_CLIPS`. |
+| `'recorded'` (default) | A recorded Eric clip for every step, listed in `VOICE_CLIPS`. Older pages say `'elevenlabs'`, which plays the same way. |
 | `'builtin'` | A voice already installed on the viewer's machine, so each viewer hears a different voice. Use it only when the person asks for it. |
 | `'none'` | No voice. The tour paces itself and the voice controls are hidden. |
 
-A page with `'elevenlabs'` and no clips is silent. `check_template.sh` fails a
+A page with `'recorded'` and no clips is silent. `check_template.sh` fails a
 built page that has no clips, and fails one that uses `'builtin'`.
 
 **Every step has its own narration.** There is no single long voice track. A step
@@ -540,7 +539,7 @@ hears that step's own narration.
 `VOICE_PACE = 0.9`, to the speaking rate, the recorded clips (pitch kept) and the
 silent step timing. The speed button multiplies it.
 
-**Recorded clips load a few steps ahead, one at a time.** For `'elevenlabs'` the
+**Recorded clips load a few steps ahead, one at a time.** For `'recorded'` the
 player downloads one clip at a time, nearest first: the step on screen, then the
 steps after it in order. The next two clips are always kept ready, and when there is
 time it carries on up to eight steps ahead. It never loads the whole tour at the
@@ -552,14 +551,14 @@ its silent reading time.
 To make the clips, run:
 
 ```
-ELEVENLABS_API_KEY="$(cat ~/.config/undtec/elevenlabs_api_key)" python3 scripts/make_voice_clips.py path/to/walkthrough.html --update-html --embed
+python3 scripts/make_voice_clips.py path/to/walkthrough.html --update-html --embed
 ```
 
-It reads each step's `text` from `TOUR`, asks ElevenLabs for that sentence alone,
+It reads each step's `text` from `TOUR`, makes that sentence alone,
 writes `voice/step-01.mp3`, `voice/step-02.mp3`, ... beside the page, and sets
 `VOICE` and `VOICE_CLIPS` in the page. Run it again after you change a sentence: only
-the changed steps are asked for again. `--say "TRIA=Tree-uh"` changes how a term is
-spoken without changing the caption. `--voice-id` picks the voice (the default is
+the changed steps are made again. `--say "TRIA=Tree-uh"` changes how a term is
+spoken without changing the caption. `--voice` picks the voice (the default is
 Eric). Add `--embed` to put the clips inside the page as `data:` URIs, so it stays
 one file that plays with the network off; the clips still play one step at a time.
 
@@ -652,7 +651,7 @@ When the tour text is final, make the Eric voice clips. This step is required,
 because without clips the page is silent:
 
 ```
-ELEVENLABS_API_KEY="$(cat ~/.config/undtec/elevenlabs_api_key)" python3 scripts/make_voice_clips.py path/to/walkthrough.html --update-html --embed
+python3 scripts/make_voice_clips.py path/to/walkthrough.html --update-html --embed
 ```
 
 Run it again after every change to a step's `text`. Only the changed steps are made again.
